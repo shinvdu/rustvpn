@@ -111,7 +111,7 @@ secrecy.
   verifies update signatures. The repository ships neither a private key nor an
   update service. Install deb/rpm packages from a trusted build and upgrade
   through the package manager. See the
-  [desktop client guide](../client-ui.md) (currently in Chinese).
+  [desktop client guide](client-ui.md).
 - **Only Linux is tested.** Run on platforms you can audit and test.
 
 ## Hardening checklist

@@ -128,7 +128,7 @@ if (-not $configured) {
         '',
         'Signing inputs: RUSTVPN_SIGN_CERT_THUMBPRINT, or RUSTVPN_SIGN_CERT_FILE +',
         'RUSTVPN_SIGN_CERT_PASSWORD / RUSTVPN_SIGN_CERT_PASSWORD_FILE.',
-        'See docs/windows-install.md and packaging/windows/README.md.',
+        'See docs/en/windows-install.md and packaging/windows/README.md.',
         'Time: ' + (Get-Date -Format o)
     ) -join [Environment]::NewLine
     if ($UnsignedMarker) {

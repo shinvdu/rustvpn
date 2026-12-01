@@ -19,7 +19,7 @@
 | `-script-dir PATH` | 可重复；限制 up/down 脚本路径（server 侧强制）。启用 `-control` 时至少需要一个。 | 不限制（未启用 control 时） |
 | `-warranty` | 打印许可证担保声明并退出。 | — |
 
-管理端是独立进程 `rustvpn-admind`，参数与部署见 [`admin-web-ui.md`](../admin-web-ui.md)。server 未启用 `-control` 时与旧版行为一致。
+管理端是独立进程 `rustvpn-admind`，参数与部署见 [`admin-web-ui.md`](admin-web-ui.md)。server 未启用 `-control` 时与旧版行为一致。
 
 ```bash
 sudo rustvpn-server -proto all -bind 0.0.0.0:1194 \
@@ -67,7 +67,7 @@ Tauri 客户端不读取 CLI 参数，而是使用
 - 界面/托盘语言与登录自启动是 GUI 设置，不写入 profile；语言保存在 WebView
   本地存储，自启动文件在 `~/.config/autostart/rustvpn-client.desktop`。
 - 更新源（Tauri updater）是构建时配置，位于 `tauri.conf.json`，不在 profile 中。
-- 完整字段、构建、systemd、迁移和排障见[客户端桌面 UI](../client-ui.md)。
+- 完整字段、构建、systemd、迁移和排障见[客户端桌面 UI](client-ui.md)。
 
 ## `rustvpn-verifier` 标志
 

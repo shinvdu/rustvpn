@@ -1,7 +1,9 @@
 # 管理端 Web UI
 
+[English](../en/admin-web-ui.md) | **中文** | [Русский](../ru/admin-web-ui.md)
+
 > 状态：已按“独立管理进程”实现于分支 `feature/admin-web-ui`
-> 设计调研与取舍见 [`admin-web-ui-plan.md`](admin-web-ui-plan.md)（0.2 节为目标架构）
+> 设计调研与取舍见 [`admin-web-ui-plan.md`](../dev/admin-web-ui-plan.md)（0.2 节为目标架构）
 
 管理端由两个**独立程序**组成，只共享底层库：
 
@@ -106,7 +108,7 @@ sudo rustvpn-admind -listen 127.0.0.1:8080 \
 
 ## systemd 与权限
 
-仓库已提供模板：[`packaging/systemd/rustvpn-server.service`](../packaging/systemd/rustvpn-server.service)、[`packaging/systemd/rustvpn-admind.service`](../packaging/systemd/rustvpn-admind.service) 与 [`packaging/README.md`](../packaging/README.md)。下面是等价说明：
+仓库已提供模板：[`packaging/systemd/rustvpn-server.service`](../../packaging/systemd/rustvpn-server.service)、[`packaging/systemd/rustvpn-admind.service`](../../packaging/systemd/rustvpn-admind.service) 与 [`packaging/README.md`](../../packaging/README.md)。下面是等价说明：
 
 推荐两个系统用户 + 一个共享组：
 

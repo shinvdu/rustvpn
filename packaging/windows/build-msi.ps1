@@ -243,7 +243,7 @@ if (-not (Select-String -LiteralPath (Join-Path $licenseRoot 'wintun-VERSION.txt
 }
 
 Copy-Item -LiteralPath (Join-Path $repo 'COPYING') -Destination (Join-Path $stage 'docs\COPYING')
-Copy-Item -LiteralPath (Join-Path $repo 'docs\windows-install.md') `
+Copy-Item -LiteralPath (Join-Path $repo 'docs\en\windows-install.md') `
     -Destination (Join-Path $stage 'docs\windows-install.md')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'README.md') `
     -Destination (Join-Path $stage 'docs\README-windows-packaging.md')

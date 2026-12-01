@@ -8,7 +8,7 @@ TAP creation, forwarding and NAT stay inside the server container's network
 namespace; the host only publishes the VPN port.
 
 For the systemd deployment see [Operations](operations.md); for the Windows
-installer see [`docs/windows-install.md`](../windows-install.md).
+installer see [`docs/windows-install.md`](windows-install.md).
 
 ---
 

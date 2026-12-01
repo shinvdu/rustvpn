@@ -2,7 +2,7 @@
 
 [English](../en/design.md) | **中文** | [Русский](../ru/design.md)
 
-本页描述已实现的架构。原始设计提案保存在本仓库的 [`docs/design.md`](../design.md)（写于重命名之前，因此仍使用旧的 `govpn-*` 命名）；本版记录的是实际构建了什么以及为何如此。
+本页描述已实现的架构。原始设计提案保存在本仓库的 [`docs/dev/design.md`](../dev/design.md)（写于重命名之前，因此仍使用旧的 `govpn-*` 命名）；本版记录的是实际构建了什么以及为何如此。
 
 ## 目标
 
@@ -11,7 +11,7 @@
 3. **可预测的数据路径。** 稳态下无逐包堆分配、有界队列、显式缓冲区所有权以及批量 I/O。
 4. **运维对等。** 与 Go 守护进程相同的部署模型、权限和诊断能力。
 
-本版本的非目标：协议 v2、Windows/macOS 客户端、跨平台客户端 GUI（Linux MVP 已实现，见 [`client-ui.md`](../client-ui.md)；跨平台方案见 [`client-ui-plan.md`](../client-ui-plan.md)）、路由/NAT 管理、负载均衡控制面，或改动任何密码学算法（那会破坏互操作性）。服务端管理 Web UI 已作为独立进程实现，见下文「管理面」。
+本版本的非目标：协议 v2、Windows/macOS 客户端、跨平台客户端 GUI（Linux MVP 已实现，见 [`client-ui.md`](client-ui.md)；跨平台方案见 [`client-ui-plan.md`](../dev/client-ui-plan.md)）、路由/NAT 管理、负载均衡控制面，或改动任何密码学算法（那会破坏互操作性）。服务端管理 Web UI 已作为独立进程实现，见下文「管理面」。
 
 ## 工作区布局
 
@@ -106,7 +106,7 @@ Browser ──TLS──▶ Caddy/Nginx ──▶ rustvpn-admind
 - 页面：总览、客户端列表/详情、1h/24h/7d/30d 流量图、会话历史、配置预览/应用/备份/恢复、审计、SSE 实时刷新、Prometheus `/metrics` 与健康检查。
 - 默认只监听 `127.0.0.1:8080`，经 SSH 隧道或 TLS 反代访问；控制 socket 不出本机。
 - 存储：`/var/lib/rustvpn/admin.db`（SQLite WAL）保存账号、历史与审计；配置仍以 `peers.yaml` 为唯一真源。
-- **客户端 GUI 的 Linux MVP 已实现**（[`client-ui.md`](../client-ui.md)）：Tauri 2 静态 UI + 无特权 GUI + `rustvpn-clientd` 最小权限守护进程 + 共享 `rustvpn-client-core`；CLI 与 GUI 仍是独立程序、只共享库。Windows/macOS 与移动端尚未实现，跨平台的主要工作量是 L3 平台上的用户态以太网垫片，而不是 UI 框架（[`client-ui-plan.md`](../client-ui-plan.md)）。
+- **客户端 GUI 的 Linux MVP 已实现**（[`client-ui.md`](client-ui.md)）：Tauri 2 静态 UI + 无特权 GUI + `rustvpn-clientd` 最小权限守护进程 + 共享 `rustvpn-client-core`；CLI 与 GUI 仍是独立程序、只共享库。Windows/macOS 与移动端尚未实现，跨平台的主要工作量是 L3 平台上的用户态以太网垫片，而不是 UI 框架（[`client-ui-plan.md`](../dev/client-ui-plan.md)）。
 
 ## 数据路径
 
@@ -185,6 +185,6 @@ Poly1305 固定软件后端是经过测量的选择：在 Zen3 上，该 crate �
 - encless 路径仍会分配；一个基于缓冲池的 AONT/CnW 编码器是可行的。
 - 管理端只支持单实例（无进程锁，双实例会重复采样）；控制面仅本地 Unix socket，不支持跨机管理。
 - 管理端未实现 TOTP、配额自动限速/禁用；server 离线时不能写配置。
-- 客户端 GUI 仅有 Linux MVP；已提供 deb/rpm 打包、中/英/俄界面与托盘文案、可选签名 Tauri updater，但仓库不附带更新私钥或更新服务，rpm 仍需在具备 `rpmbuild` 的环境构建。IPv6 隧道、Windows/macOS 与移动端仍未实现（托盘、单实例、登录自启动、keychain 已接入）（[`client-ui-plan.md`](../client-ui-plan.md)）。
+- 客户端 GUI 仅有 Linux MVP；已提供 deb/rpm 打包、中/英/俄界面与托盘文案、可选签名 Tauri updater，但仓库不附带更新私钥或更新服务，rpm 仍需在具备 `rpmbuild` 的环境构建。IPv6 隧道、Windows/macOS 与移动端仍未实现（托盘、单实例、登录自启动、keychain 已接入）（[`client-ui-plan.md`](../dev/client-ui-plan.md)）。
 
 下一步：[性能](performance.md)。

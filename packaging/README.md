@@ -63,7 +63,7 @@ sudo systemctl enable --now rustvpn-admind.service
 ```
 
 The admin UI listens on `127.0.0.1:8080`. Put a TLS reverse proxy in front of
-it; do not expose the port directly. See [`docs/admin-web-ui.md`](../docs/admin-web-ui.md)
+it; do not expose the port directly. See [`docs/en/admin-web-ui.md`](../docs/en/admin-web-ui.md)
 for Caddy, API, security and rollback details.
 
 ## Upgrading an existing deployment
@@ -120,7 +120,7 @@ Build the GUI on Ubuntu 24.04 needs the Tauri dependencies:
 libxdo-dev libssl-dev libdbus-1-dev`. The tray uses
 `libayatana-appindicator3`; the optional keychain integration uses the desktop
 Secret Service (GNOME Keyring or KWallet). See
-[`docs/client-ui.md`](../docs/client-ui.md).
+[`docs/en/client-ui.md`](../docs/en/client-ui.md).
 
 ## Windows client (MSI / WiX)
 
@@ -139,7 +139,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build-msi.
 Artifacts are written to `dist\windows\`. See
 [`windows/README.md`](windows/README.md) for the payload, service tables,
 version mapping, signing hooks, MSI inspection and CI, and
-[`docs/windows-install.md`](../docs/windows-install.md) for installation,
+[`docs/windows-install.md`](../docs/en/windows-install.md) for installation,
 group membership, upgrade/downgrade and uninstall.
 
 ## Distribution packages (deb / rpm)

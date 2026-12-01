@@ -7,7 +7,7 @@
 server 容器的网络命名空间内完成；宿主机只需要放行一个 VPN 端口。
 
 已有 systemd 部署见[运维与部署](operations.md)；Windows 客户端安装见
-[`docs/windows-install.md`](../windows-install.md)。
+[`docs/windows-install.md`](windows-install.md)。
 
 ---
 

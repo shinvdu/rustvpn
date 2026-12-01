@@ -98,14 +98,14 @@ The Tauri client does not read CLI flags; it uses
   0; newly created GUI/onboarding profiles default to `rekey_time: 1800` with
   a visible status line, and rekey is a scheduled reconnect (short packet gap).
 - `-no-host-dns` on `rustvpn-clientd` leaves DNS to the caller (netns or
-  container); see [`docs/netns-client.md`](../netns-client.md).
+  container); see [`docs/en/netns-client.md`](netns-client.md).
 - The UI/tray language and login autostart are GUI settings, not profile fields;
   the language lives in WebView local storage and autostart writes
   `~/.config/autostart/rustvpn-client.desktop`.
 - The update source (Tauri updater) is build-time configuration in
   `tauri.conf.json`, not part of a profile.
 - Full fields, build, systemd, migration and troubleshooting are in the
-  [desktop client guide](../client-ui.md) (currently in Chinese).
+  [desktop client guide](client-ui.md).
 
 ## `rustvpn-verifier` flags
 
@@ -446,7 +446,7 @@ alice:
   after the old session is revoked.  If the script then creates the TAP, it
   must do so after the cleanup (or the server will refuse an unmarked TAP).
 - Validate new TAP/route settings in a disposable network namespace (see
-  [`docs/netns-client.md`](../netns-client.md)) before pointing a real server
+  [`docs/en/netns-client.md`](netns-client.md)) before pointing a real server
   at them.
 - **Compatibility / migration:** `network:` is a RustVPN-only extension.
   Entries without it are parsed and rendered exactly as GoVPN 5.7 YAML.
@@ -671,7 +671,7 @@ traffic is blocked while connected.
 - Only RustVPN-owned tables are touched; existing NAT/filter rules and
   interfaces are not modified.
 - Tests and CI must apply kill-switch rules inside a disposable network
-  namespace; see [`docs/netns-client.md`](../netns-client.md).
+  namespace; see [`docs/en/netns-client.md`](netns-client.md).
 
 ## Proxy
 

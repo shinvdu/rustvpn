@@ -9,7 +9,7 @@ on:
     paths:
       - "crates/**"
       - "packaging/windows/**"
-      - "docs/windows-install.md"
+      - "docs/en/windows-install.md"
       - "Cargo.toml"
       - "Cargo.lock"
       - ".github/workflows/windows-client.yml"
@@ -17,7 +17,7 @@ on:
     paths:
       - "crates/**"
       - "packaging/windows/**"
-      - "docs/windows-install.md"
+      - "docs/en/windows-install.md"
       - "Cargo.toml"
       - "Cargo.lock"
       - ".github/workflows/windows-client.yml"

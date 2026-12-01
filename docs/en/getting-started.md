@@ -215,7 +215,7 @@ day-to-day use. The GUI does not read CLI flags; its profiles live in
 `~/.config/rustvpn/profiles/*.yaml` and require an IPv4 `address` (a full
 tunnel also needs `gateway` and IPv4 `dns`). The daemon is still started by
 systemd, and the desktop user must be in the `rustvpn` group. See the
-[desktop client guide](../client-ui.md) (in Chinese) for deb/rpm packages, UI
+[desktop client guide](client-ui.md) for deb/rpm packages, UI
 and tray languages, keychain, and troubleshooting.
 
 ## Tests and benchmarks

@@ -144,8 +144,8 @@ English pages:
 - [FAQ](docs/en/faq.md)
 - [Design](docs/en/design.md)
 - [Performance](docs/en/performance.md)
-- [Running the client daemon in a network namespace](docs/netns-client.md)
-- [Desktop client UI (Linux, deb/rpm, zh/en/ru; guide in Chinese)](docs/client-ui.md)
+- [Running the client daemon in a network namespace](docs/en/netns-client.md)
+- [Desktop client UI (Linux, deb/rpm, zh/en/ru)](docs/en/client-ui.md)
 
 ## Tests and benchmarks
 

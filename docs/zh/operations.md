@@ -234,9 +234,9 @@ rustvpn-admind -listen 127.0.0.1:8080 -control /run/rustvpn/control.sock \
 - `rustvpn-admind` 不需要 `CAP_NET_ADMIN`，以独立用户运行；踢线/立即重载经控制命令完成。
 - 启用控制 socket 时必须提供至少一个 `-script-dir`；脚本目录及路径上的各级目录需 root/server 所有且组/其他不可写。配置应用前会由 server 预检，server 离线时只读。
 - 默认只绑回环；远程访问用 SSH 隧道或 TLS 反代，并在启用了 TLS 时加 `-cookie-secure`。
-- 管理端要写 `peers.yaml`/备份，unit 需允许 `ReadWritePaths=/etc/rustvpn /var/lib/rustvpn`，目录组可写；脚本目录必须 root 所有且管理组不可写（见[管理端文档](../admin-web-ui.md)）。
+- 管理端要写 `peers.yaml`/备份，unit 需允许 `ReadWritePaths=/etc/rustvpn /var/lib/rustvpn`，目录组可写；脚本目录必须 root 所有且管理组不可写（见[管理端文档](admin-web-ui.md)）。
 - 管理端可禁用/轮换/踢下线，但**不能编辑 `up`/`down` 脚本内容**；server 侧 `-script-dir` 是最终校验。
-- 详细用法、权限、API、统计口径与限制见 [`admin-web-ui.md`](../admin-web-ui.md)。
+- 详细用法、权限、API、统计口径与限制见 [`admin-web-ui.md`](admin-web-ui.md)。
 
 ## 桌面客户端 UI（可选）
 
@@ -266,7 +266,7 @@ sudo usermod -aG rustvpn "$USER"
 - GUI 支持托盘、关闭到托盘、单实例、登录自启动、系统钥匙串（Secret Service）和中/英/俄界面切换；托盘/自启动依赖用户桌面会话，daemon 仍需由 systemd 启动。
 - `packaging/linux/build-packages.sh` 可构建 deb/rpm（CLI + daemon + GUI + unit + desktop）；两者均已在 Ubuntu + `rpmbuild` 构建并检查，目标发行版安装验收仍建议做。
 - daemon 的 `-hello-timeout`（默认 5s）和 `-idle-timeout`（默认 300s）限制 IPC 握手与请求空闲；事件订阅不中断。签名 Tauri updater 为可选构建特性，需要自备密钥/端点。
-- GUI 用户需加入 `rustvpn` 组；systemd unit、安装和迁移步骤见[客户端文档](../client-ui.md)。
+- GUI 用户需加入 `rustvpn` 组；systemd unit、安装和迁移步骤见[客户端文档](client-ui.md)。
 
 <a id="passphrase-rotation"></a>
 ## 口令轮换

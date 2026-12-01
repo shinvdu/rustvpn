@@ -1,5 +1,7 @@
 # Running the client daemon in a network namespace
 
+**English** | [中文](../zh/netns-client.md) | [Русский](../ru/netns-client.md)
+
 RustVPN's client daemon manages a TAP device, routes, DNS and (optionally)
 nftables.  All of that is namespace-local on Linux, so `rustvpn-clientd` can
 run inside a disposable network namespace without touching the host.  This is
@@ -18,7 +20,7 @@ default, so normal host behaviour is unchanged.
 
 ## Reusable smoke script
 
-[`scripts/netns-client-smoke.sh`](../scripts/netns-client-smoke.sh) creates a
+[`scripts/netns-client-smoke.sh`](../../scripts/netns-client-smoke.sh) creates a
 temporary namespace, a veth pair, starts the daemon with `-no-host-dns`, and
 compares the host's `ip route`, `/etc/resolv.conf` and interface list before and
 after.  It never touches `govpn-server`, `tap10`, `wg0` or any existing

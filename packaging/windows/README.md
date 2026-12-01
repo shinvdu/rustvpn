@@ -240,7 +240,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\trust-dev-cert.ps1 `
 > containing "RustVPN"). EV/OV onboarding remains future work.
 
 Unsigned or newly issued OV builds trigger SmartScreen "Unknown publisher"
-warnings until reputation accrues. See `docs/windows-install.md`.
+warnings until reputation accrues. See `docs/en/windows-install.md`.
 
 ## Inspection and acceptance
 
@@ -260,7 +260,7 @@ decompiles with WiX `dark.exe` and checks the `--cleanup` uninstall action and
 the 5/10/30-second failure-recovery custom actions.
 
 Manual end-to-end acceptance (service install, standard-user probe, uninstall)
-is documented in [`docs/windows-install.md`](../../docs/windows-install.md).
+is documented in [`docs/windows-install.md`](../../docs/en/windows-install.md).
 The standard-user probe is `verify-client-access.ps1` from this directory. Run
 it as the test account (it is not installed by the MSI) and expect:
 

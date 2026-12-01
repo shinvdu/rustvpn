@@ -1,7 +1,9 @@
 # 客户端桌面 UI（Linux / Tauri 2）
 
+[English](../en/client-ui.md) | **中文** | [Русский](../ru/client-ui.md)
+
 > 状态：Linux MVP 已实现（分支 `feature/client-ui`）
-> 调研与跨平台方案：[`client-ui-plan.md`](client-ui-plan.md)
+> 调研与跨平台方案：[`client-ui-plan.md`](../dev/client-ui-plan.md)
 > 更新：2026-11-26
 
 ## 架构
@@ -158,7 +160,7 @@ ipv6: false                # 暂不支持
 
 ## systemd 与权限
 
-仓库模板：[`packaging/systemd/rustvpn-clientd.service`](../packaging/systemd/rustvpn-clientd.service)。
+仓库模板：[`packaging/systemd/rustvpn-clientd.service`](../../packaging/systemd/rustvpn-clientd.service)。
 
 ```bash
 sudo groupadd --system rustvpn
@@ -176,7 +178,7 @@ sudo systemctl enable --now rustvpn-clientd
   里全局 `nft delete`（会与同 netns 的其他 RustVPN 实例冲突，且依赖固定路径）。
   daemon 崩溃时规则保留（fail-closed）；clean-shutdown 标记缺失时下次启动只清理 MSS，
   保留 kill-switch，并由下一次连接引导/替换。无法自动恢复时按
-  `docs/en/configuration.md` 的说明只删除本实例的 `rustvpn_killswitch_<hash>` 表。
+  `docs/zh/configuration.md` 的说明只删除本实例的 `rustvpn_killswitch_<hash>` 表。
 - socket 为 `rustvpn:rustvpn 0660`；`SO_PEERCRED` 校验 uid，主/补充组包含
   `rustvpn` 的用户可连接。
 - GUI 的托盘/自启动/钥匙串都在用户桌面会话内；托盘不可用时关闭窗口会正常退出。
@@ -204,7 +206,7 @@ sudo systemctl enable --now rustvpn-clientd
 sudo usermod -aG rustvpn "$USER"          # 重新登录后 GUI 才能访问 socket
 ```
 
-构建依赖见 [`packaging/linux/README.md`](../packaging/linux/README.md)。RPM 需要
+构建依赖见 [`packaging/linux/README.md`](../../packaging/linux/README.md)。RPM 需要
 `rpmbuild`；两种包均已检查文件与依赖，但仍应在目标发行版做安装/启动验收。
 包不会写入用户级 profile、自启动或钥匙串。
 

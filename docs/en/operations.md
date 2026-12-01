@@ -245,7 +245,7 @@ the desktop user to the `rustvpn` group.
   handshakes and idle requests; event subscriptions stay open. The signed Tauri
   updater is an opt-in build feature and needs your own key and endpoint.
 - Users running the GUI must be members of the `rustvpn` group. See the
-  [client guide](../client-ui.md) (currently in Chinese) for the systemd unit,
+  [client guide](client-ui.md) for the systemd unit,
   migration and troubleshooting details.
 
 ## Passphrase rotation

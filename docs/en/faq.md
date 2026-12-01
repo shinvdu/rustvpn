@@ -64,7 +64,7 @@ Routes are installed only after the first successful handshake, and a full
 tunnel blocks the IPv6 default route to avoid leaks. The daemon and CLI share
 a tunnel lock so only one tunnel owns the host routes. The UI and tray support
 zh/en/ru, and deb/rpm packages are provided. See the
-[desktop client guide](../client-ui.md) (currently in Chinese). Windows and
+[desktop client guide](client-ui.md). Windows and
 macOS do not have a GUI yet.
 
 ## How do I install and upgrade the desktop client?

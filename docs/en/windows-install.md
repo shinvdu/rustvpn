@@ -1,9 +1,11 @@
 # Windows installation, upgrade and signing
 
+**English** | [中文](../zh/windows-install.md) | [Русский](../ru/windows-install.md)
+
 This manual covers the M5 per-machine MSI for the RustVPN Windows client. It
 does not describe the tunnel/routing test matrix (M6); see
-[windows-client-status.md](windows-client-status.md) and
-[windows-client-research.md](windows-client-research.md).
+[windows-client-status.md](../dev/windows-client-status.md) and
+[windows-client-research.md](../dev/windows-client-research.md).
 
 > Scope: Windows 10/11 x64, GUI + LocalSystem daemon + Wintun. The daemon never
 > listens on TCP and the MSI never opens a tunnel.
@@ -419,7 +421,7 @@ installer group helper logs to `%TEMP%\RustVPN-setup-group.log`.
 ## 10. Building and CI
 
 Build prerequisites and the packaging design are in
-[`packaging/windows/README.md`](../packaging/windows/README.md). Summary:
+[`packaging/windows/README.md`](../../packaging/windows/README.md). Summary:
 
 ```powershell
 $env:CARGO_TARGET_DIR = 'D:\rustvpn-dev\target-m5'

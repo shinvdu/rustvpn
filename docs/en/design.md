@@ -3,7 +3,7 @@
 **English** | [中文](../zh/design.md) | [Русский](../ru/design.md)
 
 This page describes the implemented architecture. The original design
-proposal is kept in this repository as [`docs/design.md`](../design.md)
+proposal is kept in this repository as [`docs/dev/design.md`](../dev/design.md)
 (written before the rename, so it still uses the old `govpn-*` names);
 this version records what was actually built and why.
 
@@ -22,8 +22,8 @@ this version records what was actually built and why.
 
 Non-goals for this version: a protocol v2, Windows/macOS clients, a
 cross-platform client GUI (a Linux MVP exists, see
-[`client-ui.md`](../client-ui.md); the cross-platform plan is
-[`client-ui-plan.md`](../client-ui-plan.md)), routing/NAT management,
+[`client-ui.md`](client-ui.md); the cross-platform plan is
+[`client-ui-plan.md`](../dev/client-ui-plan.md)), routing/NAT management,
 load-balancing control planes, or changing any cryptographic algorithm (that
 would break interoperability). The server admin Web UI is implemented as a
 separate process; see "Management plane" below.
@@ -163,13 +163,13 @@ would reject at its next start.
   reverse proxy; the control socket never leaves the host.
 - Storage: `/var/lib/rustvpn/admin.db` (SQLite WAL) holds accounts, history and
   audit; `peers.yaml` remains the single source of truth for config.
-- **The client GUI has a Linux MVP** ([`client-ui.md`](../client-ui.md)): a
+- **The client GUI has a Linux MVP** ([`client-ui.md`](client-ui.md)): a
   Tauri 2 static UI, an unprivileged GUI, the least-privilege
   `rustvpn-clientd` daemon and the shared `rustvpn-client-core`. CLI and GUI
   remain separate programs sharing libraries only. Windows/macOS and mobile
   are not implemented; the hard part there is the user-space Ethernet shim on
   L3-only systems, not the UI toolkit
-  ([`client-ui-plan.md`](../client-ui-plan.md)).
+  ([`client-ui-plan.md`](../dev/client-ui-plan.md)).
 
 ## Data path
 
@@ -298,6 +298,6 @@ byte equality. See [Performance](performance.md).
   there is no bundled update key or update service, and rpm still has to be
   built with `rpmbuild`. IPv6 tunnelling, Windows/macOS and mobile remain out
   of scope (tray, single instance, login autostart and keychain are available)
-  ([`client-ui-plan.md`](../client-ui-plan.md)).
+  ([`client-ui-plan.md`](../dev/client-ui-plan.md)).
 
 Next: [Performance](performance.md).

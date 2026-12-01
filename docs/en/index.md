@@ -82,8 +82,9 @@ Design goals, inherited from GoVPN:
 | [FAQ](faq.md) | Design questions and "when should I use X" answers. |
 | [Design](design.md) | Architecture, data path, compatibility invariants, tests. |
 | [Performance](performance.md) | Go-side optimizations and same-machine Rust-vs-Go results. |
-| [Client in a network namespace](../netns-client.md) | Netns/container recipe, `-no-host-dns`, `-socket`, kill-switch isolation and the reusable smoke script. |
-| [Desktop client UI (Linux, optional)](../client-ui.md) | Tauri GUI + clientd: deb/rpm packages, zh/en/ru UI and tray, opt-in signed updates, profiles, route/DNS/IPv6 protection and troubleshooting; currently documented in Chinese. |
+| [Client in a network namespace](netns-client.md) | Netns/container recipe, `-no-host-dns`, `-socket`, kill-switch isolation and the reusable smoke script. |
+| [Desktop client UI (Linux, optional)](client-ui.md) | Tauri GUI + clientd: deb/rpm packages, zh/en/ru UI and tray, opt-in signed updates, profiles, route/DNS/IPv6 protection and troubleshooting. |
+| [Admin Web UI (optional)](admin-web-ui.md) | Standalone `rustvpn-admind`: client management, traffic history and audit, configuration apply and backups, role-based authentication; no `CAP_NET_ADMIN`. |
 
 ## Status and limitations
 
