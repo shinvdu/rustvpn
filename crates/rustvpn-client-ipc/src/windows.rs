@@ -434,6 +434,14 @@ pub fn process_user_sid_string(pid: u32) -> io::Result<String> {
 /// it requires only PROCESS_READ_CONTROL on the process object.  Unlike
 /// opening the process token, this is available to the pipe audience that the
 /// daemon explicitly grants query access.
+///
+/// Caveat: this does not help an unelevated GUI identify the System-integrity
+/// service process.  Windows rejects `GetSecurityInfo`/READ_CONTROL on a
+/// higher-integrity process even when its DACL grants the caller's group, so a
+/// medium-integrity caller gets ERROR_ACCESS_DENIED.  The GUI therefore uses
+/// the Service Control Manager PID (`SERVICE_QUERY_STATUS`, available to
+/// standard users) for the installed service and only falls back to this owner
+/// query for the non-service cases.
 pub fn process_owner_sid_string(pid: u32) -> io::Result<String> {
     let process = unsafe {
         OpenProcess(

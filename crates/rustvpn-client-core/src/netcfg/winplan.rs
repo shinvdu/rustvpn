@@ -287,9 +287,17 @@ pub fn script_for(command: &WinCommand) -> String {
              -AutomaticMetric Enabled -PolicyStore ActiveStore -ErrorAction Stop"
         ),
         WinCommand::GetDnsServers(ifindex) => format!(
-            "Get-DnsClientServerAddress -InterfaceIndex {ifindex} -AddressFamily IPv4 \
-             -ErrorAction Stop | Select-Object InterfaceIndex,ServerAddresses | \
-             ConvertTo-Json -Compress"
+            // An existing interface with no DNS servers (for example a Wintun
+            // adapter left behind by a crash) makes this cmdlet raise
+            // ObjectNotFound instead of returning an empty collection.  Treat
+            // only that category as "no servers"; real CIM failures still
+            // abort the command and keep the crash-recovery state.
+            "$rows = @(); \
+             try {{ $rows = @(Get-DnsClientServerAddress -InterfaceIndex {ifindex} \
+                 -AddressFamily IPv4 -ErrorAction Stop | \
+                 Select-Object InterfaceIndex,ServerAddresses) }} \
+             catch {{ if ($_.CategoryInfo.Category -ne 'ObjectNotFound') {{ throw }} }}; \
+             $rows | ConvertTo-Json -Compress; exit 0"
         ),
         WinCommand::SetDnsServers { ifindex, servers } => format!(
             "Set-DnsClientServerAddress -InterfaceIndex {ifindex} -ServerAddresses {} \
@@ -2592,6 +2600,17 @@ mod tests {
         assert!(!script.contains("-AddressFamily"), "{script}");
         assert!(script.contains("Where-Object"), "{script}");
         assert!(script.contains("'192.0.2.1'"), "{script}");
+    }
+
+    #[test]
+    fn get_dns_servers_treats_missing_cim_instance_as_empty() {
+        let script = script_for(&WinCommand::GetDnsServers(45));
+        // An interface that exists but has no DNS entries raises
+        // ObjectNotFound; the cleanup must treat that as an empty list.
+        assert!(script.contains("ObjectNotFound"), "{script}");
+        assert!(script.trim_end().ends_with("exit 0"), "{script}");
+        assert!(script.contains("ConvertTo-Json"), "{script}");
+        assert!(!script.contains("cmd.exe"), "{script}");
     }
 
     // ------------------------------------------------------------------

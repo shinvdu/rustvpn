@@ -13,11 +13,18 @@
 //! M5 pins the release certificate this is weaker than a certificate
 //! thumbprint pin; see the status document.
 //!
-//! M5 note: the installed daemon runs as LocalSystem.  The service process
-//! must let an unprivileged GUI open it with `PROCESS_QUERY_LIMITED_INFORMATION`
-//! (or provide a signed status channel); otherwise verification fails closed
-//! and the standard user cannot connect.  This is deliberately not downgraded
-//! to a pipe-DACL-only check.
+//! M5 note: the installed daemon runs as LocalSystem at System integrity.  The
+//! service process lets an unprivileged GUI open it with
+//! `PROCESS_QUERY_LIMITED_INFORMATION`, but Windows still refuses to let a
+//! medium-integrity token read that process's security descriptor
+//! (`READ_CONTROL` -> ERROR_ACCESS_DENIED) even though the process DACL grants
+//! the RustVPN group.  Reading the owner SID is therefore not a viable identity
+//! check for an unelevated GUI.  Instead, when the image is the trusted
+//! installed daemon path, the live PID reported by the Service Control Manager
+//! (`SERVICE_QUERY_STATUS`, available to standard users) is compared with the
+//! pipe server PID.  Everything else still falls back to the owner-SID check
+//! and fails closed when neither check can confirm the server.  This is
+//! deliberately not downgraded to a pipe-DACL-only check.
 
 use std::ffi::c_void;
 use std::io;
@@ -36,11 +43,18 @@ use windows_sys::Win32::Security::WinTrust::{
     WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_CHOICE_FILE, WTD_REVOCATION_CHECK_NONE, WTD_REVOKE_NONE,
     WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY, WTD_UI_NONE,
 };
+use windows_sys::Win32::System::Services::{
+    CloseServiceHandle, OpenSCManagerW, OpenServiceW, QueryServiceStatusEx, SC_HANDLE,
+    SC_MANAGER_CONNECT, SC_STATUS_PROCESS_INFO, SERVICE_QUERY_STATUS, SERVICE_STATUS_PROCESS,
+};
 use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
-use crate::daemon_identity::{self, Trust};
+use crate::daemon_identity::{self, service_pid_identity_applies, Trust};
+
+/// Service name registered by the MSI (see `crates/rustvpn-clientd/src/service.rs`).
+const DAEMON_SERVICE_NAME: &str = "rustvpn-clientd";
 
 /// A successfully verified pipe server.
 #[derive(Debug)]
@@ -50,8 +64,8 @@ pub struct ProcessImage {
     pub image: String,
     /// Authenticode signer subject, when the image is signed and trusted.
     pub publisher: Option<String>,
-    /// Owner SID of the server process (SYSTEM for the service, the user for
-    /// a console daemon).
+    /// Account that owns the server process, or a synthetic SCM marker when
+    /// the service-PID identity path was used (logged only by main.rs).
     pub user_sid: String,
     pub trust: Trust,
 }
@@ -86,6 +100,21 @@ pub fn verify_pipe_server(pid: u32) -> Result<ProcessImage, String> {
         gui_exe.as_deref(),
         &installed_dirs,
     )?;
+    // A medium-integrity GUI cannot read the security descriptor (and thus the
+    // owner SID) of the System-integrity service process:
+    // PROCESS_QUERY_LIMITED_INFORMATION succeeds and the pipe connects, but the
+    // owner query fails with ERROR_ACCESS_DENIED.  For the installed image, the
+    // SCM-reported service PID is a stronger, usable identity check.
+    let service_pid = service_process_id(DAEMON_SERVICE_NAME).ok();
+    if service_pid_identity_applies(pid, service_pid, trust) {
+        return Ok(ProcessImage {
+            pid,
+            image,
+            publisher,
+            user_sid: format!("SCM service pid {pid}"),
+            trust,
+        });
+    }
     let user_sid = rustvpn_client_ipc::windows::process_owner_sid_string(pid)
         .map_err(|error| format!("read the owner SID of the pipe server: {error}"))?;
     let current_sid = rustvpn_client_ipc::windows::current_user_sid_string()
@@ -98,6 +127,71 @@ pub fn verify_pipe_server(pid: u32) -> Result<ProcessImage, String> {
         user_sid,
         trust,
     })
+}
+
+/// Owns an SCM handle and closes it on every exit path, including errors.
+struct ServiceHandle(SC_HANDLE);
+
+impl Drop for ServiceHandle {
+    fn drop(&mut self) {
+        // SAFETY: the handle came from OpenSCManagerW/OpenServiceW and is
+        // owned by this value; CloseServiceHandle is safe to call on it.
+        unsafe {
+            CloseServiceHandle(self.0);
+        }
+    }
+}
+
+/// Current PID of the local `rustvpn-clientd` service, queried via the SCM.
+///
+/// Standard users normally hold SERVICE_QUERY_STATUS, so an unelevated GUI can
+/// use this even though it cannot read the service process's owner SID.
+/// Returns an error when the service is missing/stopped or the query fails so
+/// the caller can fall back to the process owner-SID check.
+fn service_process_id(service_name: &str) -> Result<u32, String> {
+    // SAFETY: NULL machine/database name means the local SCM; the returned
+    // handle is null-checked and owned by the ServiceHandle guard.
+    let scm = unsafe { OpenSCManagerW(ptr::null(), ptr::null(), SC_MANAGER_CONNECT) };
+    if scm.is_null() {
+        return Err(format!(
+            "open the service control manager: {}",
+            io::Error::last_os_error()
+        ));
+    }
+    let scm = ServiceHandle(scm);
+    let name = wide_nul(std::ffi::OsStr::new(service_name));
+    // SAFETY: `name` is a NUL-terminated wide string; the handle is valid.
+    let service = unsafe { OpenServiceW(scm.0, name.as_ptr(), SERVICE_QUERY_STATUS) };
+    if service.is_null() {
+        return Err(format!(
+            "open service {service_name}: {}",
+            io::Error::last_os_error()
+        ));
+    }
+    let service = ServiceHandle(service);
+    let mut status = SERVICE_STATUS_PROCESS::default();
+    let mut needed = 0u32;
+    // SAFETY: the handle is valid and the buffer is sized for the requested
+    // SC_STATUS_PROCESS_INFO structure.
+    let ok = unsafe {
+        QueryServiceStatusEx(
+            service.0,
+            SC_STATUS_PROCESS_INFO,
+            &mut status as *mut SERVICE_STATUS_PROCESS as *mut u8,
+            std::mem::size_of::<SERVICE_STATUS_PROCESS>() as u32,
+            &mut needed,
+        )
+    };
+    if ok == 0 {
+        return Err(format!(
+            "query service {service_name} status: {}",
+            io::Error::last_os_error()
+        ));
+    }
+    if status.dwProcessId == 0 {
+        return Err(format!("service {service_name} is not running"));
+    }
+    Ok(status.dwProcessId)
 }
 
 /// Resolve the full Win32 image path for a PID.
@@ -287,6 +381,28 @@ mod tests {
         let publisher = authenticode_publisher(&path).unwrap();
         if let Some(name) = publisher {
             assert!(!name.is_empty(), "empty signer name");
+        }
+    }
+
+    #[test]
+    fn scm_service_pid_query_is_consistent_when_the_service_is_running() {
+        // Runtime verification of the unelevated-GUI path must still be done on
+        // Windows with the MSI-installed service; this only checks that the SCM
+        // helper returns a usable PID and that it satisfies the pure predicate.
+        match service_process_id(DAEMON_SERVICE_NAME) {
+            Ok(pid) => {
+                assert_ne!(pid, 0, "service PID");
+                assert!(service_pid_identity_applies(
+                    pid,
+                    Some(pid),
+                    Trust::Installed
+                ));
+            }
+            Err(error) => {
+                // The service is not installed/running on this host; callers
+                // then fall back to the process owner-SID check.
+                eprintln!("SCM service query unavailable: {error}");
+            }
         }
     }
 

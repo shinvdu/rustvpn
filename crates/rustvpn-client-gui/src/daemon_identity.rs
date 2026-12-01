@@ -184,6 +184,26 @@ pub fn check_daemon_user(
     ))
 }
 
+/// Whether the SCM-reported service PID may stand in for the process owner SID.
+///
+/// The installed daemon runs as LocalSystem at System integrity.  A
+/// medium-integrity GUI can open it with `PROCESS_QUERY_LIMITED_INFORMATION`
+/// and connect to its pipe, but Windows refuses to let it read the process
+/// security descriptor (`READ_CONTROL`) even when the process DACL grants the
+/// RustVPN group that access, so `process_owner_sid_string` fails with
+/// ERROR_ACCESS_DENIED.  Standard users can still query the service table
+/// (`SERVICE_QUERY_STATUS`), and the service-control manager reports the live
+/// daemon PID.  When the image has already been trusted as the installed
+/// daemon path, an equal, nonzero service PID proves the pipe server is that
+/// service without needing its owner SID.
+pub(crate) fn service_pid_identity_applies(
+    server_pid: u32,
+    service_pid: Option<u32>,
+    trust: Trust,
+) -> bool {
+    trust == Trust::Installed && server_pid != 0 && service_pid == Some(server_pid)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -298,6 +318,35 @@ mod tests {
                 "unexpectedly accepted {image:?}"
             );
         }
+    }
+
+    #[test]
+    fn scm_service_pid_identity_applies_only_to_the_installed_service() {
+        // The service PID must be known, nonzero and equal to the pipe server.
+        assert!(service_pid_identity_applies(
+            4242,
+            Some(4242),
+            Trust::Installed
+        ));
+        assert!(!service_pid_identity_applies(
+            4242,
+            Some(4243),
+            Trust::Installed
+        ));
+        assert!(!service_pid_identity_applies(4242, None, Trust::Installed));
+        assert!(!service_pid_identity_applies(0, Some(0), Trust::Installed));
+        // Only the installed image path may skip the owner-SID check; a
+        // signed-but-portable or debug-sibling daemon still needs it.
+        assert!(!service_pid_identity_applies(
+            4242,
+            Some(4242),
+            Trust::SignedPublisher
+        ));
+        assert!(!service_pid_identity_applies(
+            4242,
+            Some(4242),
+            Trust::DebugSibling
+        ));
     }
 
     #[test]
