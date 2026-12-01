@@ -147,6 +147,14 @@ function bindButtons() {
   on("go-profiles", () => showPage("profiles"));
   on("hint-add", () => openProfileModal(null));
   on("add-profile", () => openProfileModal(null));
+  on("import-profile", () => {
+    const input = document.getElementById("import-files");
+    if (!input) return;
+    input.value = "";
+    input.click();
+  });
+  const importFiles = document.getElementById("import-files");
+  if (importFiles) importFiles.addEventListener("change", importSelectedFiles);
   on("refresh-logs", refreshLogs);
   on("clear-logs", () => {
     state.logs = [];
@@ -418,6 +426,124 @@ async function loadProfiles() {
   renderProfileOptions();
   renderProfiles();
   renderHome();
+}
+
+// Import one or more verifier/quickstart YAML profiles and, when selected in
+// the same picker, their matching `<name>.pass` files.  The Rust command owns
+// parsing, validation, overwrite handling and the owner-only file write; this
+// handler only matches sidecar passphrases and stores them in the keychain.
+async function importSelectedFiles(event) {
+  const input = event.target;
+  const files = Array.from(input.files || []);
+  input.value = "";
+  if (!files.length) return;
+  const button = document.getElementById("import-profile");
+  if (button) button.disabled = true;
+
+  const imported = [];
+  const failures = [];
+  try {
+    for (const file of files) {
+      if (!/\.ya?ml$/i.test(file.name)) continue;
+      if (file.size > 256 * 1024) {
+        failures.push(`${file.name}: ${t("配置文件过大（上限 256 KiB）")}`);
+        continue;
+      }
+      try {
+        const text = await file.text();
+        let result;
+        try {
+          result = await invoke("import_profile", {
+            text,
+            fileName: file.name,
+            overwrite: false,
+          });
+        } catch (error) {
+          const message = String(error);
+          if (!message.startsWith("PROFILE_EXISTS:")) throw error;
+          const existing = message.slice("PROFILE_EXISTS:".length) || file.name;
+          if (!window.confirm(t("配置“{name}”已存在，是否替换？", { name: existing }))) {
+            continue;
+          }
+          result = await invoke("import_profile", {
+            text,
+            fileName: file.name,
+            overwrite: true,
+          });
+        }
+        imported.push({ result, sourceStem: fileStem(file.name) });
+      } catch (error) {
+        failures.push(`${file.name}: ${error}`);
+      }
+    }
+
+    let savedPasswords = 0;
+    for (const file of files) {
+      if (!/\.pass$/i.test(file.name)) continue;
+      const passStem = fileStem(file.name);
+      const match =
+        imported.find(
+          (item) =>
+            item.sourceStem.toLowerCase() === passStem.toLowerCase() ||
+            String(item.result.profile.name).toLowerCase() === passStem.toLowerCase()
+        ) ||
+        state.profiles.find(
+          (profile) => String(profile.name).toLowerCase() === passStem.toLowerCase()
+        );
+      if (!match) {
+        failures.push(`${file.name}: ${t("没有找到与该口令文件同名的配置")}`);
+        continue;
+      }
+      const profileName = match.result ? match.result.profile.name : match.name;
+      let password = await file.text();
+      password = password.replace(/[\r\n]+$/, "");
+      if (!password) {
+        failures.push(`${file.name}: ${t("口令文件为空")}`);
+        continue;
+      }
+      try {
+        await invoke("save_password", { profileName, password });
+        savedPasswords += 1;
+      } catch (error) {
+        failures.push(`${file.name}: ${t("保存口令失败：{error}", { error })}`);
+      } finally {
+        password = "";
+      }
+    }
+
+    await loadProfiles();
+    if (imported.length) {
+      state.selected = imported[imported.length - 1].result.profile.name;
+      localStorage.setItem("rustvpn.profile", state.selected);
+      renderProfileOptions();
+      renderHome();
+      renderProfiles();
+    }
+
+    if (failures.length) {
+      toast(t("导入完成，但部分文件失败：{error}", { error: failures[0] }), true);
+    } else if (imported.length && savedPasswords) {
+      toast(
+        t("已导入 {count} 个配置，并保存 {passwords} 个口令", {
+          count: imported.length,
+          passwords: savedPasswords,
+        })
+      );
+    } else if (imported.length) {
+      toast(t("已导入 {count} 个配置", { count: imported.length }));
+    } else if (savedPasswords) {
+      toast(t("已保存 {passwords} 个口令", { passwords: savedPasswords }));
+    } else {
+      toast(t("没有导入任何配置"), true);
+    }
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function fileStem(name) {
+  const base = String(name || "").split(/[\\/]/).pop() || "";
+  return base.replace(/\.[^.]+$/, "");
 }
 
 function currentProfile() {

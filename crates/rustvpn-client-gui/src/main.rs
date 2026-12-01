@@ -98,6 +98,18 @@ struct ProfileLoadError {
     message: String,
 }
 
+#[derive(Clone, Debug, serde::Serialize)]
+struct ImportedProfile {
+    profile: ProfileSpec,
+    /// `created`, `updated` or `unchanged`.
+    outcome: String,
+    /// Name of the profile whose file was replaced, when `outcome=updated`.
+    replaced_name: Option<String>,
+}
+
+/// Refuse oversized files before the YAML parser allocates anything.
+const MAX_IMPORT_BYTES: usize = 256 * 1024;
+
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[tauri::command]
@@ -533,11 +545,7 @@ async fn save_profile(profile: ProfileSpec, previous_name: Option<String>) -> Re
     .map_err(|error| error.to_string())?
 }
 
-fn save_profile_at(
-    dir: &Path,
-    profile: &ProfileSpec,
-    previous_name: Option<&str>,
-) -> Result<(), String> {
+fn validate_profile_fields(profile: &ProfileSpec) -> Result<(), String> {
     if profile.name.trim().is_empty() {
         return Err("profile name is empty".into());
     }
@@ -550,7 +558,34 @@ fn save_profile_at(
     // Defense in depth before serializer/file IO: the daemon is still the
     // authoritative validator, but a compromised webview must not persist a
     // non-numeric or out-of-range MTU (and serialization itself rejects 0).
-    profile.validate_mtu()?;
+    profile.validate_mtu()
+}
+
+fn write_profile_atomic(dir: &Path, file: &Path, profile: &ProfileSpec) -> Result<(), String> {
+    let yaml = serde_yaml_ng::to_string(profile).map_err(|error| error.to_string())?;
+    let tmp = dir.join(format!(
+        ".{}.{}.tmp",
+        std::process::id(),
+        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::write(&tmp, yaml).map_err(|error| error.to_string())?;
+    if let Err(error) = set_file_private(&tmp) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
+    }
+    if let Err(error) = std::fs::rename(&tmp, file) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error.to_string());
+    }
+    Ok(())
+}
+
+fn save_profile_at(
+    dir: &Path,
+    profile: &ProfileSpec,
+    previous_name: Option<&str>,
+) -> Result<(), String> {
+    validate_profile_fields(profile)?;
     std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
     set_dir_private(dir)?;
 
@@ -573,21 +608,7 @@ fn save_profile_at(
         };
     }
 
-    let yaml = serde_yaml_ng::to_string(profile).map_err(|error| error.to_string())?;
-    let tmp = dir.join(format!(
-        ".{}.{}.tmp",
-        std::process::id(),
-        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::write(&tmp, yaml).map_err(|error| error.to_string())?;
-    if let Err(error) = set_file_private(&tmp) {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(error);
-    }
-    if let Err(error) = std::fs::rename(&tmp, &file) {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(error.to_string());
-    }
+    write_profile_atomic(dir, &file, profile)?;
 
     if let Some(previous_stem) = previous_stem {
         // NTFS is case-insensitive: `Office.yaml` and `office.yaml` are the
@@ -599,6 +620,107 @@ fn save_profile_at(
         }
     }
     Ok(())
+}
+
+/// Import a profile YAML chosen in the GUI.
+///
+/// The webview sends the file contents; this command owns parsing, validation,
+/// collision handling and the owner-only atomic write.  A `.pass` file picked
+/// alongside the YAML is stored by the UI through `save_password`.  Any old
+/// keychain entry is cleared whenever a profile is created or replaced so a
+/// passphrase for a previous verifier is never offered again.
+#[tauri::command]
+async fn import_profile(
+    text: String,
+    file_name: String,
+    overwrite: bool,
+) -> Result<ImportedProfile, String> {
+    tokio::task::spawn_blocking(move || {
+        let dir = profiles_dir();
+        let imported = import_profile_at(&dir, &text, &file_name, overwrite)?;
+        if imported.outcome != "unchanged" {
+            if let Some(replaced) = imported.replaced_name.as_deref() {
+                let _ = keyring_delete(replaced);
+            }
+            let _ = keyring_delete(&imported.profile.name);
+        }
+        Ok(imported)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+fn import_profile_at(
+    dir: &Path,
+    text: &str,
+    file_name: &str,
+    overwrite: bool,
+) -> Result<ImportedProfile, String> {
+    if text.len() > MAX_IMPORT_BYTES {
+        return Err(format!(
+            "profile file is too large (limit {MAX_IMPORT_BYTES} bytes)"
+        ));
+    }
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let mut profile: ProfileSpec = serde_yaml_ng::from_str(text)
+        .map_err(|error| format!("cannot parse profile YAML: {error}"))?;
+    if profile.name.trim().is_empty() {
+        let base = file_name
+            .trim()
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(file_name);
+        let stem = Path::new(base)
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .map(str::trim)
+            .filter(|stem| !stem.is_empty())
+            .ok_or_else(|| {
+                "profile name is empty and the selected file has no usable name".to_string()
+            })?;
+        profile.name = stem.to_string();
+    }
+    validate_profile_fields(&profile)?;
+    std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+    set_dir_private(dir)?;
+
+    let stem = file_stem(&profile.name)?;
+    let file = dir.join(format!("{stem}.yaml"));
+    let mut replaced_name = None;
+    let outcome;
+    if file.exists() {
+        match read_profile(&file) {
+            Ok(existing) if existing == profile => {
+                return Ok(ImportedProfile {
+                    profile,
+                    outcome: "unchanged".into(),
+                    replaced_name: None,
+                });
+            }
+            Ok(existing) if !overwrite => {
+                return Err(format!("PROFILE_EXISTS:{}", existing.name));
+            }
+            Ok(existing) => {
+                replaced_name = Some(existing.name);
+                outcome = "updated";
+            }
+            Err(_) if !overwrite => {
+                return Err(format!("PROFILE_EXISTS:{stem}"));
+            }
+            Err(_) => {
+                replaced_name = Some(stem);
+                outcome = "updated";
+            }
+        }
+    } else {
+        outcome = "created";
+    }
+    write_profile_atomic(dir, &file, &profile)?;
+    Ok(ImportedProfile {
+        profile,
+        outcome: outcome.into(),
+        replaced_name,
+    })
 }
 
 #[tauri::command]
@@ -865,6 +987,7 @@ fn main() {
             list_profiles,
             profile_errors,
             save_profile,
+            import_profile,
             delete_profile,
             get_password,
             save_password,
@@ -1163,6 +1286,82 @@ mod tests {
             let error = save_profile_at(&dir, &spec, None).unwrap_err();
             assert!(error.contains("noise"), "unexpected error: {error}");
             assert!(!profile_path(&dir, "padded").unwrap().exists());
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn import_profile_derives_name_from_the_file_and_accepts_a_bom() {
+        let dir = temp_dir();
+        let yaml = serde_yaml_ng::to_string(&profile("")).unwrap();
+        let imported =
+            import_profile_at(&dir, &format!("\u{feff}{yaml}"), "imported.yaml", false).unwrap();
+        assert_eq!(imported.profile.name, "imported");
+        assert_eq!(imported.outcome, "created");
+        assert!(imported.replaced_name.is_none());
+        let saved = read_profile(&profile_path(&dir, "imported").unwrap()).unwrap();
+        assert_eq!(saved.name, "imported");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(profile_path(&dir, "imported").unwrap())
+                .unwrap()
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn import_profile_is_idempotent_for_an_identical_file() {
+        let dir = temp_dir();
+        let spec = profile("office");
+        save_profile_at(&dir, &spec, None).unwrap();
+        let path = profile_path(&dir, "office").unwrap();
+        let before = std::fs::read_to_string(&path).unwrap();
+
+        let yaml = serde_yaml_ng::to_string(&spec).unwrap();
+        let imported = import_profile_at(&dir, &yaml, "office.yaml", false).unwrap();
+        assert_eq!(imported.outcome, "unchanged");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn import_profile_requires_explicit_overwrite_and_keeps_the_old_file() {
+        let dir = temp_dir();
+        let original = profile("office");
+        save_profile_at(&dir, &original, None).unwrap();
+        let path = profile_path(&dir, "office").unwrap();
+        let before = std::fs::read_to_string(&path).unwrap();
+
+        let mut replacement = profile("office");
+        replacement.remote = "new.example.com:1194".into();
+        let yaml = serde_yaml_ng::to_string(&replacement).unwrap();
+        let error = import_profile_at(&dir, &yaml, "office.yaml", false).unwrap_err();
+        assert!(error.starts_with("PROFILE_EXISTS:office"), "{error}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
+
+        let imported = import_profile_at(&dir, &yaml, "office.yaml", true).unwrap();
+        assert_eq!(imported.outcome, "updated");
+        assert_eq!(imported.replaced_name.as_deref(), Some("office"));
+        assert_eq!(read_profile(&path).unwrap().remote, "new.example.com:1194");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn import_profile_rejects_invalid_or_foreign_files() {
+        let dir = temp_dir();
+        for yaml in [
+            "remote: vpn.example.com:1194\nverifier: v\nmtu: auto\n",
+            "remote: vpn.example.com:1194\nmtu: 1515\n",
+            "",
+        ] {
+            let error = import_profile_at(&dir, yaml, "bad.yaml", false).unwrap_err();
+            assert!(!error.is_empty());
+            assert!(!profile_path(&dir, "bad").unwrap().exists());
         }
         let _ = std::fs::remove_dir_all(dir);
     }

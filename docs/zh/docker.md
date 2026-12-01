@@ -92,12 +92,12 @@ sudo bash rustvpn-quickstart.sh --endpoint vpn.example.com
 Windows 使用步骤：
 
 1. 从 GitHub Releases 安装 `RustVPN-<version>-x64.msi`；
-2. 把 `windows.yaml` 复制到：
-   ```text
-   %LOCALAPPDATA%\RustVPN\profiles\
-   ```
-3. 打开 GUI，选择该 profile，输入 `windows.pass` 中的口令（可保存到 Windows
-   Credential Manager）。
+2. 把 `windows.yaml` 和 `windows.pass` 取到 Windows 机器上；
+3. 打开 GUI 的“配置”页，点“导入配置”，一次选择这两个文件。profile 会复制到
+   `%LOCALAPPDATA%\RustVPN\profiles\`，口令直接保存到 Windows Credential
+   Manager，连接时无需再手动输入。
+
+> 也可以只导入 `windows.yaml`，再在连接时手工输入 `windows.pass` 中的口令。
 
 profile 已包含 `remote`、SHORT verifier、MTU、地址、网关、DNS 和默认路由；
 不包含口令。请通过安全渠道分别传输 profile 和口令文件，用完可删除口令文件。

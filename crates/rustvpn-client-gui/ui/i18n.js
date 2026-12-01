@@ -50,6 +50,23 @@
     "先到“配置”页添加服务器地址、verifier 和地址分配。":
       "Add a server address, verifier and address allocation on the Profiles page.",
     "添加配置": "Add profile",
+    "导入配置": "Import profiles",
+    "导入 YAML 配置，可同时选择同名的 .pass 口令文件":
+      "Import a YAML profile; matching .pass files can be selected at the same time",
+    "配置文件过大（上限 256 KiB）":
+      "Profile file is too large (limit 256 KiB)",
+    "配置“{name}”已存在，是否替换？": "Profile “{name}” already exists. Replace it?",
+    "没有找到与该口令文件同名的配置":
+      "No profile matches this passphrase file name",
+    "口令文件为空": "The passphrase file is empty",
+    "保存口令失败：{error}": "Failed to save the passphrase: {error}",
+    "导入完成，但部分文件失败：{error}":
+      "Import finished, but some files failed: {error}",
+    "已导入 {count} 个配置，并保存 {passwords} 个口令":
+      "Imported {count} profile(s) and saved {passwords} passphrase(s)",
+    "已导入 {count} 个配置": "Imported {count} profile(s)",
+    "已保存 {passwords} 个口令": "Saved {passwords} passphrase(s)",
+    "没有导入任何配置": "No profiles were imported",
     "配置保存在": "Profiles are stored in",
     "，口令不会写入磁盘。": "; passwords are never written to disk.",
     "暂无配置": "No profiles",
@@ -271,6 +288,24 @@
     "先到“配置”页添加服务器地址、verifier 和地址分配。":
       "Добавьте адрес сервера, verifier и распределение адресов на странице «Профили».",
     "添加配置": "Добавить профиль",
+    "导入配置": "Импорт профилей",
+    "导入 YAML 配置，可同时选择同名的 .pass 口令文件":
+      "Импортируйте YAML-профиль; можно одновременно выбрать одноимённые файлы .pass",
+    "配置文件过大（上限 256 KiB）":
+      "Файл профиля слишком велик (лимит 256 КиБ)",
+    "配置“{name}”已存在，是否替换？":
+      "Профиль «{name}» уже существует. Заменить его?",
+    "没有找到与该口令文件同名的配置":
+      "Не найдено профиля с таким именем файла пароля",
+    "口令文件为空": "Файл пароля пуст",
+    "保存口令失败：{error}": "Не удалось сохранить пароль: {error}",
+    "导入完成，但部分文件失败：{error}":
+      "Импорт завершён, но часть файлов не удалась: {error}",
+    "已导入 {count} 个配置，并保存 {passwords} 个口令":
+      "Импортировано профилей: {count}; сохранено паролей: {passwords}",
+    "已导入 {count} 个配置": "Импортировано профилей: {count}",
+    "已保存 {passwords} 个口令": "Сохранено паролей: {passwords}",
+    "没有导入任何配置": "Ни один профиль не импортирован",
     "配置保存在": "Профили хранятся в",
     "，口令不会写入磁盘。": "; пароли не записываются на диск.",
     "暂无配置": "Нет профилей",

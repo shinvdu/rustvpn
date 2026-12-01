@@ -39,6 +39,11 @@ No user profile, profile directory, passphrase or keychain entry is installed.
 Profiles stay in `%LOCALAPPDATA%\RustVPN\profiles`; passphrases stay in Windows
 Credential Manager, per user.
 
+On the GUI's Profiles page, **Import profiles** accepts a generated YAML and its
+same-name `.pass` together: the YAML is copied to that directory and the
+passphrase is stored in Credential Manager, so the next connection does not ask
+for it again.
+
 The desktop shortcut is **off by default**:
 
 ```powershell

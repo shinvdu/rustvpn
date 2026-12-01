@@ -92,8 +92,8 @@ Options:
   -h, --help              show this help
 
 Windows client:
-  Copy \$DATA/clients/<name>.yaml to %LOCALAPPDATA%\\RustVPN\\profiles\\
-  and enter the passphrase from \$DATA/secrets/<name>.pass in the GUI.
+  Copy \$DATA/clients/<name>.yaml and \$DATA/secrets/<name>.pass to the
+  Windows machine, then use "Import profiles" in the GUI and select both.
 EOF
 }
 
@@ -649,8 +649,9 @@ EOF
 
 Windows client:
   1. Install the RustVPN MSI from GitHub Releases.
-  2. Copy clients/<name>.yaml to %LOCALAPPDATA%\\RustVPN\\profiles\\
-  3. Open the GUI, select the profile and enter the passphrase.
+  2. Copy clients/<name>.yaml and secrets/<name>.pass to the Windows machine.
+  3. In the GUI, open Profiles, choose "Import profiles" and select both files
+     (the passphrase is stored in Windows Credential Manager).
 
 Firewall: allow TCP and UDP port $PORT on the host and in the cloud
 security group (and forward it here if the server is behind NAT).

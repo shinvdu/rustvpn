@@ -149,6 +149,7 @@ code { color: #a9c6ea; background: #111722; padding: 1px 5px; border-radius: 5px
 
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 4px 2px 14px; }
 .toolbar p { margin: 0; font-size: 12px; }
+.toolbar-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .filter-row { display: flex; align-items: center; gap: 9px; }
 .filter-row label { color: var(--muted); font-size: 12px; }
 

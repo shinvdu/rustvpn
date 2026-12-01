@@ -100,9 +100,14 @@ The first client is `windows`:
 On Windows:
 
 1. install `RustVPN-<version>-x64.msi` from GitHub Releases;
-2. copy `windows.yaml` to `%LOCALAPPDATA%\RustVPN\profiles\`;
-3. open the GUI, select the profile and enter the passphrase from
-   `windows.pass` (optionally stored in Windows Credential Manager).
+2. transfer `windows.yaml` and `windows.pass` to the Windows machine;
+3. open the GUI's Profiles page, choose **Import profiles** and select both
+   files. The profile is copied to `%LOCALAPPDATA%\RustVPN\profiles\` and the
+   passphrase is stored in Windows Credential Manager, so connecting no longer
+   requires typing it.
+
+> You can also import only `windows.yaml` and enter the passphrase from
+> `windows.pass` when connecting.
 
 The profile contains the remote endpoint, SHORT verifier, MTU, address,
 gateway, DNS and default route. It never contains the passphrase. Transfer the

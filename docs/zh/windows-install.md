@@ -33,6 +33,8 @@ MSI 为所有用户安装到 `Program Files\RustVPN`：
 
 不安装任何用户配置文件、配置目录、口令或钥匙串条目。配置文件保留在 `%LOCALAPPDATA%\RustVPN\profiles`；口令按用户保留在 Windows 凭据管理器中。
 
+在 GUI 的“配置”页点“导入配置”，可以一次选择生成的 YAML 和同名 `.pass`：YAML 会复制到上述目录，口令直接存入 Windows 凭据管理器，下次连接无需再次输入。
+
 桌面快捷方式**默认关闭**：
 
 ```powershell

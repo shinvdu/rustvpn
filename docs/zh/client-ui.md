@@ -215,7 +215,8 @@ sudo usermod -aG rustvpn "$USER"          # 重新登录后 GUI 才能访问 soc
 - 连接 / 断开、指数退避重连、取消。
 - 状态、服务器、协议/模式、接口、时长。
 - 下行/上行速率与线路字节、TAP 载荷字节、60 秒 Canvas 曲线。
-- profile 新增/编辑/删除；口令每次输入，可选保存到系统钥匙串（Linux Secret Service）。
+- profile 新增/编辑/删除；也可在“配置”页直接导入生成的 YAML（可同时选择同名 `.pass` 口令文件）。
+- 口令每次输入，可选保存到系统钥匙串（Linux Secret Service）。
 - 托盘菜单：打开主窗口、断开、退出；关闭窗口隐藏到托盘。
 - 单实例：重复启动会唤起已有窗口。
 - 登录自启动：设置页写入 `~/.config/autostart/rustvpn-client.desktop`；它只启动 GUI，`rustvpn-clientd` 仍需 `systemctl enable`。
@@ -234,6 +235,19 @@ sudo usermod -aG rustvpn "$USER"          # 重新登录后 GUI 才能访问 soc
   `~/.config/autostart/rustvpn-client.desktop`，不会启动 daemon。
 - 勾选“保存到系统钥匙串”后，口令存入 Secret Service（服务名
   `rustvpn-client`，账户为 profile 名）；删除或重命名 profile 会清理旧条目。
+
+### 导入配置与口令
+
+“配置”页的“导入配置”可一次选择 `rustvpn-verifier` 或 `quickstart.sh`
+生成的 YAML profile，以及可选的同名 `<name>.pass` 口令文件：
+
+- YAML 会先校验必填字段与数值 MTU，再以 profile 目录（`0700`）和文件
+  （`0600`）权限原子写入；文件名取自 profile 名。
+- 同名配置已存在时会先询问是否替换。替换后会清除该配置旧的钥匙串口令，
+  避免用旧口令去连新 verifier；若同时选择了新的 `.pass`，会重新保存。
+- `.pass` 按文件名匹配导入或已有的配置（也匹配 YAML 内的 `name`），口令只写入
+  系统钥匙串；界面不会把口令写回 YAML 或日志。
+- 只导入 YAML、不导入口令时，连接仍会提示输入口令。
 
 ### 可选：签名更新
 
@@ -267,8 +281,9 @@ updater 面向 AppImage 自更新；通过本仓库 deb/rpm 安装的副本应�
   双方一致的数值 MTU。升级旧 profile 时把 `mtu: auto`/`0` 改成 `1515`（或服务端
   实际值）。无法解析的 profile 不再静默消失：`list_profiles` 仍只返回可用配置，
   但 GUI 会通过 `profile_errors` 在界面提示文件路径与迁移方法，同时在 stderr 记录。
-- `rustvpn-verifier` 生成的 `rustvpn://profile` URI 仅作参考，**没有自动导入器**；
-  文档不再宣称“扫码即连”。请用生成的 YAML profile 或 QR 图片手动导入。
+- `rustvpn-verifier` 生成的 `rustvpn://profile` URI 仅作参考，**没有 URI 自动导入器**；
+  文档不再宣称“扫码即连”。请用“配置”页的“导入配置”选择生成的 YAML profile
+  （可带同名 `.pass`），或按格式手工填写。
 - kill-switch 只保护主机自身 `output` 流量；不保护 forward/容器/ICS/LAN 转发，
   不能当网关级防泄漏使用。无 `nft` 时连接被拒绝（fail-closed）。
 - IPv6 暂不支持；profile 中 `ipv6: true` 会被拒绝。全隧道会阻断 IPv6 默认

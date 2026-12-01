@@ -111,8 +111,12 @@
       <section class="page" id="page-profiles">
         <div class="toolbar">
           <p class="muted">配置保存在 <code id="profiles-path">~/.config/rustvpn/profiles/</code>，口令不会写入磁盘。</p>
-          <button class="primary" id="add-profile">添加配置</button>
+          <div class="toolbar-actions">
+            <button class="secondary" id="import-profile" title="导入 YAML 配置，可同时选择同名的 .pass 口令文件">导入配置</button>
+            <button class="primary" id="add-profile">添加配置</button>
+          </div>
         </div>
+        <input type="file" id="import-files" class="hidden" multiple accept=".yaml,.yml,.pass">
         <div class="card hint-card hidden" id="profile-errors">
           <strong>部分配置无法加载</strong>
           <ul class="plain-list" id="profile-error-list"></ul>
